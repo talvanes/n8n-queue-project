@@ -1,0 +1,4 @@
+postgres-data
+redis-data
+n8n-data
+.env
