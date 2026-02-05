@@ -12,9 +12,10 @@ services:
     depends_on:
       - postgres
       - redis
+      - chat-memory
     env_file:
       - .env
-  
+
   n8n-workers:
     image: n8nio/n8n:latest
     restart: unless-stopped
@@ -28,6 +29,7 @@ services:
     depends_on:
       - postgres
       - redis
+      - chat-memory
     env_file:
       - .env
     command: worker
@@ -45,6 +47,7 @@ services:
     depends_on:
       - postgres
       - redis
+      - chat-memory
     env_file:
       - .env
     command: webhook
@@ -60,9 +63,27 @@ services:
     depends_on:
       - postgres
       - redis
+      - chat-memory
       - n8n-editor
     env_file:
       - .env
+
+  chat-memory:
+    image: redis:alpine
+    restart: always
+    container_name: chat-memory-myubuntu
+    ports:
+      - 6380:6379
+    command: ["redis-server", "--requirepass", "${CHAT_MEMORY_REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - ./chat-memory-data:/data
+    networks:
+      - n8n-myubuntu
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${CHAT_MEMORY_REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   postgres:
     image: ankane/pgvector
@@ -78,7 +99,7 @@ services:
       POSTGRES_USER: postgres
     networks:
       - n8n-myubuntu
-  
+
   redis:
     image: redis:alpine
     restart: always
